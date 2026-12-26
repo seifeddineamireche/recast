@@ -397,6 +397,32 @@ for (const { title, parser } of [
       checkPretty("<b>&nbsp;hello</b>");
     });
 
+    it("keeps whitespace that JSX doesn't collapse", function () {
+      checkPretty("<b>\u00a0hello\u00a0</b>");
+      checkPretty("<b>{x}\u00a0{y}</b>");
+      checkPretty("<b>{x}\u00a0kg</b>");
+      checkPretty("<b>\u3000hello</b>");
+    });
+
+    it("keeps non-breaking spaces at the start of a line", function () {
+      const { ast } = parseElement("<b>one\n\u00a0two\n\u00a0\n</b>");
+      const printer = new Printer({ tabWidth: 2, lineTerminator: "\n" });
+      assert.strictEqual(
+        printer.printGenerically(ast).code,
+        "<b>one\n  \u00a0two\n  \u00a0\n</b>;",
+      );
+    });
+
+    it("keeps non-breaking spaces when reprinting a changed element", function () {
+      const { ast, element } = parseElement("<b>{x}\u00a0kg</b>");
+      element.children.push(b.jsxText("!"));
+      assert.strictEqual(printer.print(ast).code, "<b>{x}\u00a0kg!</b>");
+    });
+
+    it("prints text with tabs", function () {
+      checkPretty("<b>one\ttwo</b>");
+    });
+
     it("keeps entities in text when reprinting a changed element", function () {
       const { ast, element } = parseElement("<b>&lt;i&gt; {x}</b>");
       element.children.push(b.jsxText("!"));

@@ -775,7 +775,9 @@ export function countSpaces(spaces: string, tabWidth?: number) {
   return count;
 }
 
-const leadingSpaceExp = /^\s*/;
+// Any other whitespace, such as a non-breaking space, is not used to indent
+// code, but can be part of the text of a JSX element or a template literal.
+const leadingSpaceExp = /^[\t\v\f\r \ufeff]*/;
 
 // As specified here: http://www.ecma-international.org/ecma-262/6.0/#sec-line-terminators
 const lineTerminatorSeqExp =
