@@ -1954,17 +1954,17 @@ function genericPrintNoParens(
         parts.push(": ");
       }
 
-      const hasTypeParameters = !!n.typeParameters;
+      const params = printFunctionParams(path, options, print);
       const needsParens =
-        hasTypeParameters ||
-        n.params.length !== 1 ||
-        n.params[0].name ||
+        !isArrowFunctionTypeAnnotation ||
+        !util.canOmitFunctionTypeParens(n) ||
+        params.length > 1 ||
         !printDanglingComments(path, print).isEmpty();
 
       parts.push(
-        hasTypeParameters ? path.call(print, "typeParameters") : "",
+        path.call(print, "typeParameters"),
         needsParens ? "(" : "",
-        printFunctionParams(path, options, print),
+        params,
         needsParens ? ")" : "",
       );
 

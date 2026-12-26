@@ -537,6 +537,31 @@ export function isShorthandProperty(node: any) {
   return key.name === target.name;
 }
 
+// Whether a Flow function type can be printed as `A => B` instead of
+// `(A) => B`.
+export function canOmitFunctionTypeParens(node: any) {
+  const [param] = node.params;
+  if (
+    node.params.length !== 1 ||
+    param.name ||
+    node.rest ||
+    node.typeParameters
+  ) {
+    return false;
+  }
+
+  switch (param.typeAnnotation.type) {
+    // For example, `A | B => C` means `A | (B => C)`.
+    case "FunctionTypeAnnotation":
+    case "IntersectionTypeAnnotation":
+    case "NullableTypeAnnotation":
+    case "UnionTypeAnnotation":
+      return false;
+    default:
+      return true;
+  }
+}
+
 // Whether an arrow function can be printed as `a => a` instead of
 // `(a) => a`.
 export function canOmitArrowParens(node: any) {

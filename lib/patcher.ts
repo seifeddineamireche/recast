@@ -10,6 +10,7 @@ const SourceLocation = types.namedTypes.SourceLocation;
 const TemplateElement = types.namedTypes.TemplateElement;
 import {
   canOmitArrowParens,
+  canOmitFunctionTypeParens,
   comparePos,
   copyPos,
   getUnionOfKeys,
@@ -482,11 +483,10 @@ function findObjectReprints(
       newParentNode !== null &&
       newParentNode.type === "FunctionTypeAnnotation"
     ) {
-      const oldNeedsParens =
-        oldParentNode.params.length !== 1 || !!oldParentNode.params[0].name;
-      const newNeedParens =
-        newParentNode.params.length !== 1 || !!newParentNode.params[0].name;
-      if (!oldNeedsParens && newNeedParens) {
+      if (
+        canOmitFunctionTypeParens(oldParentNode) &&
+        !canOmitFunctionTypeParens(newParentNode)
+      ) {
         return false;
       }
     }

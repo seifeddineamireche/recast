@@ -335,6 +335,47 @@ describe("type syntax", function () {
     check("function myFunction([param1]: Params) {}", flowParserParseOptions);
   });
 
+  it("keeps the parentheses of parameters without a name", () => {
+    check("declare function f(string): boolean;", flowParserParseOptions);
+    check("declare export function f(string): void;", flowParserParseOptions);
+    check("type F = { (string): void };", flowParserParseOptions);
+    check("type F = (string, ...rest: B) => void;", flowParserParseOptions);
+    check("type F = (string, ...B) => void;", flowParserParseOptions);
+    check("type F = (A | B) => C;", flowParserParseOptions);
+    check("type F = (A & B) => C;", flowParserParseOptions);
+    check("type F = (?A) => B;", flowParserParseOptions);
+    check("type F = (A => B) => C;", flowParserParseOptions);
+    // These don't need any.
+    check("type F = string => void;", flowParserParseOptions);
+    check("type F = Array<string> => void;", flowParserParseOptions);
+    check("type F = string[] => B;", flowParserParseOptions);
+  });
+
+  it("parenthesizes a parameter that is printed with a trailing comma", () => {
+    const code = ["type F = (", "  string,", ") => void;"].join(eol);
+    assert.strictEqual(
+      new Printer({
+        tabWidth: 2,
+        wrapColumn: 1,
+        trailingComma: true,
+      }).printGenerically(parse(code, flowParserParseOptions)).code,
+      code,
+    );
+  });
+
+  it("adds parentheses to a parameter that is changed to a union", () => {
+    const ast = parse("type F = A => B;", flowParserParseOptions);
+    const [param] = ast.program.body[0].right.params;
+    param.typeAnnotation = types.builders.unionTypeAnnotation([
+      param.typeAnnotation,
+      types.builders.stringTypeAnnotation(),
+    ]);
+    assert.strictEqual(
+      new Printer().print(ast).code,
+      "type F = (A | string) => B;",
+    );
+  });
+
   it("can pretty-print [Optional]IndexedAccessType AST nodes", () => {
     check("type A = Obj?.['a'];", flowParserParseOptions);
     check("type B = Array<string>?.[number];", flowParserParseOptions);
