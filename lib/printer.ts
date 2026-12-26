@@ -3428,13 +3428,13 @@ function printExportDeclaration(
   if (decl.declaration) {
     parts.push(path.call(print, "declaration"));
   } else if (decl.specifiers) {
+    const dangling = printDanglingComments(path, print);
     if (
       decl.specifiers.length === 1 &&
       decl.specifiers[0].type === "ExportBatchSpecifier"
     ) {
       parts.push("*");
     } else if (decl.specifiers.length === 0) {
-      const dangling = printDanglingComments(path, print);
       if (dangling.isEmpty()) {
         parts.push("{}");
       } else {
@@ -3446,6 +3446,10 @@ function printExportDeclaration(
     ) {
       const unbracedSpecifiers: Lines[] = [];
       const bracedSpecifiers: Lines[] = [];
+
+      if (!dangling.isEmpty()) {
+        parts.push(dangling, "\n");
+      }
 
       path.each(function (specifierPath) {
         const spec = specifierPath.getValue();
@@ -3487,12 +3491,16 @@ function printExportDeclaration(
           parts.push("{", lines, "}");
         }
       }
-    } else {
+    } else if (dangling.isEmpty()) {
       parts.push(
         shouldPrintSpaces ? "{ " : "{",
         fromString(", ").join(path.map(print, "specifiers")),
         shouldPrintSpaces ? " }" : "}",
       );
+    } else {
+      const lines = [dangling, "\n"];
+      lines.push(fromString(",\n").join(path.map(print, "specifiers")));
+      parts.push("{\n", concat(lines).indent(options.tabWidth), "\n}");
     }
 
     if (decl.source) {

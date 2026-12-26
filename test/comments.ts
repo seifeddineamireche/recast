@@ -902,6 +902,36 @@ function runTestsForParser(parserId: any) {
     });
   });
 
+  pit("can add specifiers to an export with a comment", function () {
+    const [x, y] = [b.identifier("x"), b.identifier("y")];
+    const [specifierX, specifierY] = [x, y].map((id) =>
+      b.exportSpecifier.from({ local: id, exported: id }),
+    );
+    const code = ["export {", "  // a", "};"].join(eol);
+
+    [
+      [[specifierX], null, ["export {", "  // a", "  x", "};"]],
+      [
+        [specifierX, specifierY],
+        b.literal("b"),
+        ["export {", "  // a", "  x,", "  y", '} from "b";'],
+      ],
+      [
+        [b.exportNamespaceSpecifier(x)],
+        b.literal("b"),
+        ["export // a", '* as x from "b";'],
+      ],
+    ].forEach(function ([specifiers, source, expected]: any) {
+      const ast = recast.parse(code, { parser });
+      ast.program.body[0].specifiers.push(...specifiers);
+      ast.program.body[0].source = source;
+      assert.strictEqual(
+        recast.print(ast, { tabWidth: 2 }).code,
+        expected.join(eol),
+      );
+    });
+  });
+
   pit("can add a property to an exported object with a comment", function () {
     const ast = recast.parse("export default {" + eol + "  // a" + eol + "};", {
       parser,
