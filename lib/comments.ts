@@ -290,6 +290,26 @@ function isBeforeParenthesizedNode(comments: ParsedComment[], lines: Lines) {
   });
 }
 
+// Checks whether async, private or other modifiers can come before the name of
+// this node. Most of them can't be followed by a line break, just like type.
+function canHaveModifiers(node: any) {
+  switch (node.type) {
+    case "Property":
+      return node.method && !node.computed;
+    case "ObjectMethod":
+    case "MethodDefinition":
+    case "ClassMethod":
+    case "ClassPrivateMethod":
+    case "ClassProperty":
+    case "ClassPrivateProperty":
+    case "ClassAccessorProperty":
+    case "TSDeclareMethod":
+      return !node.computed;
+    default:
+      return false;
+  }
+}
+
 function breakTies(tiesToBreak: ParsedComment[], lines: Lines) {
   const tieCount = tiesToBreak.length;
   if (tieCount === 0) {
@@ -355,7 +375,8 @@ function breakTies(tiesToBreak: ParsedComment[], lines: Lines) {
   if (
     n.TSTypeAliasDeclaration.check(declaration) ||
     n.TSInterfaceDeclaration.check(declaration) ||
-    n.TSModuleDeclaration.check(declaration)
+    n.TSModuleDeclaration.check(declaration) ||
+    (declaration?.key === pn && canHaveModifiers(declaration))
   ) {
     const indexOfFirstLineComment = tiesToBreak.findIndex(
       ({ type }) => type === "Line" || type === "CommentLine",
@@ -470,6 +491,17 @@ function printTrailingComment(
   return concat(parts);
 }
 
+// ast-types treats the variables of a loop as a statement, but unlike after
+// other statements, a //-style comment after them would hide the rest of the
+// head.
+function isInLoopHead(path: FastPathInstance) {
+  const name = path.getName();
+  return (
+    n.VariableDeclaration.check(path.getValue()) &&
+    (name === "init" || name === "left")
+  );
+}
+
 export function printComments(
   path: FastPathInstance,
   print: PrintFunction,
@@ -484,28 +516,30 @@ export function printComments(
   }
 
   const leadingParts: Lines[] = [];
-  const trailingParts = [innerLines];
+  const trailingParts: (string | Lines)[] = [innerLines];
+  const isStatement = n.Statement.check(value) && !isInLoopHead(path);
+  let endsWithLineComment = false;
 
   path.each(function (commentPath) {
     const comment = commentPath.getValue();
     const leading = types.getFieldValue(comment, "leading");
     const trailing = types.getFieldValue(comment, "trailing");
+    const isBlockComment =
+      comment.type === "Block" || comment.type === "CommentBlock";
 
-    if (
-      leading ||
-      (trailing &&
-        !(
-          n.Statement.check(value) ||
-          comment.type === "Block" ||
-          comment.type === "CommentBlock"
-        ))
-    ) {
+    if (leading || (trailing && !isStatement && !isBlockComment)) {
       leadingParts.push(printLeadingComment(commentPath, print));
     } else if (trailing) {
       trailingParts.push(printTrailingComment(commentPath, print));
+      endsWithLineComment = !isBlockComment;
     }
   }, "comments");
 
-  leadingParts.push.apply(leadingParts, trailingParts);
-  return concat(leadingParts);
+  // Type parameters are a statement to ast-types as well, but the parameters
+  // or the rest of the class come after them.
+  if (endsWithLineComment && n.TSTypeParameterDeclaration.check(value)) {
+    trailingParts.push("\n");
+  }
+
+  return concat([...leadingParts, ...trailingParts]);
 }
