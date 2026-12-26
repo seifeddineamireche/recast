@@ -539,6 +539,39 @@ describe("Babel", function () {
     );
   });
 
+  it("parenthesizes class expressions with decorators", function () {
+    [
+      ["(@a", "class {}).b;"],
+      ["(@a", "class {})();"],
+      ["(@a", "class {});"],
+      ["b = @a", "class {};"],
+    ].forEach((lines) => {
+      const code = lines.join(eol);
+      const ast = recast.parse(code, parseOptions);
+      assert.strictEqual(recast.prettyPrint(ast).code, code);
+    });
+  });
+
+  it("parenthesizes the expressions of decorators", function () {
+    const ast = recast.parse("@a class A {}", parseOptions);
+    const [decorator] = ast.program.body[0].decorators;
+    const [x, y] = [b.identifier("x"), b.identifier("y")];
+
+    function check(expression: any, expected: string) {
+      decorator.expression = expression;
+      assert.strictEqual(recast.print(ast).code, expected + " class A {}");
+      const code = recast.prettyPrint(ast).code;
+      assert.strictEqual(code, [expected, "class A {}"].join(eol));
+      recast.parse(code, parseOptions);
+    }
+
+    check(b.logicalExpression("||", x, y), "@(x || y)");
+    check(b.conditionalExpression(x, x, y), "@(x ? x : y)");
+    check(b.arrowFunctionExpression([x], y), "@(x => y)");
+    check(b.memberExpression(x, y), "@x.y");
+    check(b.callExpression(b.memberExpression(x, y), []), "@x.y()");
+  });
+
   it("can handle ClassAccessorProperty elements", function () {
     const code = [
       "class A {",

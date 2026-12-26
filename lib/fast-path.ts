@@ -479,10 +479,12 @@ FPp.needsParens = function (assumeExpressionContext) {
   // call or new expression. Without this, e.g. the AST for `(a || b)`x``
   // would print as `a || b`x``, which parses as `a || (b`x`)`. The same goes
   // for the superclass of a class and the constructor in `new (A || B)(x)`,
-  // which would otherwise parse as `(new A) || B(x)`.
+  // which would otherwise parse as `(new A) || B(x)`, and for the expression
+  // of a decorator.
   if (
     isNewCallee ||
     isTemplateTag ||
+    parent.type === "Decorator" ||
     ((parent.type === "ClassDeclaration" ||
       parent.type === "ClassExpression") &&
       name === "superClass" &&

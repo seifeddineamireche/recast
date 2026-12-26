@@ -263,15 +263,16 @@ function genericPrint(
   let shouldAddParens = false;
   const decoratorsLines = printDecorators(path, printPath);
 
-  if (decoratorsLines.isEmpty()) {
-    // Nodes with decorators can't have parentheses, so we can avoid
-    // computing path.needsParens() except in this case.
-    if (!options.avoidRootParens) {
-      shouldAddParens = path.needsParens();
-    }
-  } else {
-    parts.push(decoratorsLines);
+  // Class expressions are the only nodes with decorators that can have
+  // parentheses.
+  if (
+    !options.avoidRootParens &&
+    (decoratorsLines.isEmpty() || node.type === "ClassExpression")
+  ) {
+    shouldAddParens = path.needsParens();
   }
+
+  parts.push(decoratorsLines);
 
   if (shouldAddParens) {
     parts.unshift("(");
