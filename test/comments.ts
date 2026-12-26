@@ -1074,6 +1074,25 @@ function runTestsForParser(parserId: any) {
     });
   });
 
+  pit("keeps the argument of yield before a // comment", function () {
+    [
+      ["  yield a // c", "    .b();"],
+      ["  yield a // c", "    .b;"],
+      ["  yield a // c", "    + b;"],
+      ["  yield a.b // c", "    .d(e);"],
+      ["  yield* a // c", "    .b();"],
+    ].forEach(function (lines) {
+      const source = ["function* f() {", ...lines, "}"].join(eol);
+      const ast = recast.parse(source, { parser });
+      const { code } = recast.prettyPrint(ast, { tabWidth: 2 });
+      assert.ok(code.includes("// c"), code);
+      recast.types.astNodesAreEquivalent.assert(
+        recast.parse(code, { parser }).program.body[0].body,
+        ast.program.body[0].body,
+      );
+    });
+  });
+
   pit("keeps the argument of yield when a comment is added", function () {
     const parse = () =>
       recast.parse("function* f() {\n  yield a.b;\n  yield* a.b;\n}", {
