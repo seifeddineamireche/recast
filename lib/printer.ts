@@ -2497,6 +2497,8 @@ function genericPrintNoParens(
         fromString(", ").join(path.map(print, "parameters")),
         "]",
         path.call(print, "typeAnnotation"),
+        // Interfaces and type literals add the separators of their members.
+        namedTypes.ClassBody.check(path.getParentNode()) ? ";" : "",
       ]);
 
     case "TSPropertySignature":
