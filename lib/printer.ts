@@ -1028,7 +1028,9 @@ function genericPrintNoParens(
           parts.push(lines);
           if (
             i < len - 1 ||
-            (!oneLine && util.isTrailingCommaEnabled(options, "arrays"))
+            (!oneLine &&
+              util.isTrailingCommaEnabled(options, "arrays") &&
+              elem.type !== "RestElement")
           )
             parts.push(",");
           if (!oneLine) parts.push("\n");

@@ -1329,6 +1329,32 @@ describe("printer", function () {
     );
   });
 
+  it("prints no trailing comma after a rest element in array patterns", function () {
+    const parser = require("../parsers/babel");
+
+    [
+      ["[", "  a,", "  ...b", "] = c;"],
+      ["const [", "  a,", "  ...b", "] = c;"],
+      ["const [", "  a,", "  ...[", "    b,", "    c,", "  ]", "] = d;"],
+      ["function f(", "  [", "    a,", "    ...b", "  ],", ") {}"],
+      // Spread elements can be followed by a comma.
+      ["a = [", "  b,", "  ...c,", "];"],
+    ].forEach((lines) => {
+      const code = lines.join(eol);
+
+      [true, { arrays: true, parameters: true }].forEach((trailingComma) => {
+        const printer = new Printer({
+          tabWidth: 2,
+          wrapColumn: 1,
+          trailingComma,
+        });
+        const ast = parse(code, { parser });
+        assert.strictEqual(printer.printGenerically(ast).code, code);
+        parse(code, { parser });
+      });
+    });
+  });
+
   it("prints trailing commas in function definitions", function () {
     const code = ["function foo(", "  a,", "  b,", ") {}"].join(eol);
 
