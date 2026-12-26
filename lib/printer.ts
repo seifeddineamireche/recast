@@ -2,7 +2,13 @@ import invariant from "tiny-invariant";
 import * as types from "ast-types";
 import { printComments } from "./comments";
 import FastPath, { FastPathInstance } from "./fast-path";
-import { concat, fromString, fromVerbatimString, Lines } from "./lines";
+import {
+  concat,
+  fromJSXText,
+  fromString,
+  fromVerbatimString,
+  Lines,
+} from "./lines";
 import {
   normalize as normalizeOptions,
   InputSourceMap,
@@ -1511,7 +1517,7 @@ function genericPrintNoParens(
               // Likewise, the indentation after a trailing newline is source
               // indentation of the closing tag, which indentTail would
               // otherwise stack on top of the existing indentation.
-              return fromString(
+              return fromJSXText(
                 text
                   .replace(/^[ \t\r\n]+/, (whitespace: string) =>
                     /\n/.test(whitespace) ? "" : " ",

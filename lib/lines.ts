@@ -845,6 +845,23 @@ export function fromString(string: string | Lines, options?: Options): Lines {
   return lines;
 }
 
+// Like fromString, but for the text of a JSX element, where only spaces and
+// tabs can be indentation. Any other whitespace is part of the text.
+export function fromJSXText(string: string, options: Options): Lines {
+  return new Lines(
+    string.split(lineTerminatorSeqExp).map((line) => {
+      const spaces = /^[ \t]*/.exec(line)![0];
+      return {
+        line: line,
+        indent: countSpaces(spaces, options.tabWidth),
+        locked: false,
+        sliceStart: spaces.length,
+        sliceEnd: line.length,
+      };
+    }),
+  );
+}
+
 // Like fromString, but for text that must be printed exactly as it is, such as
 // that of a template literal: leading whitespace is not indentation here, so
 // no option may change it.

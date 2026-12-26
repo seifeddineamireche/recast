@@ -404,6 +404,23 @@ for (const { title, parser } of [
       checkPretty("<b>\u3000hello</b>");
     });
 
+    it("keeps zero-width and control characters at the start of text", function () {
+      ["\ufeff", "\v", "\f"].forEach((char) => {
+        checkPretty(`<b>${char}hello</b>`);
+        checkPretty(`<b>{x}${char}kg</b>`);
+        checkPretty(`<b>{x}${char}{y}</b>`);
+        checkPretty(`<b>{x} ${char}kg</b>`);
+
+        const { ast, element } = parseElement("<b></b>");
+        element.children.push(b.jsxText(`one\n  ${char}two\n`));
+        const printer = new Printer({ tabWidth: 4, lineTerminator: "\n" });
+        assert.strictEqual(
+          printer.printGenerically(ast).code,
+          `<b>one\n      ${char}two\n</b>;`,
+        );
+      });
+    });
+
     it("keeps non-breaking spaces at the start of a line", function () {
       const { ast } = parseElement("<b>one\n\u00a0two\n\u00a0\n</b>");
       const printer = new Printer({ tabWidth: 2, lineTerminator: "\n" });
