@@ -22,6 +22,31 @@ describe("TypeScript", function () {
     assert.strictEqual(recast.print(ast).code, lines.join(eol));
   });
 
+  it("parenthesizes the expressions of decorators", function () {
+    const b = types.builders;
+    const ast = recast.parse("@a class A {}", { parser });
+    const [decorator] = ast.program.body[0].decorators;
+    const x = b.identifier("x");
+    const type = b.tsTypeReference(b.identifier("T"));
+
+    function check(expression: any, expected: string) {
+      decorator.expression = expression;
+      assert.strictEqual(recast.print(ast).code, expected + " class A {}");
+      const code = recast.prettyPrint(ast).code;
+      assert.strictEqual(code, [expected, "class A {}"].join(eol));
+      recast.parse(code, { parser });
+    }
+
+    check(b.tsAsExpression(x, type), "@(x as T)");
+    check(b.tsSatisfiesExpression(x, type), "@(x satisfies T)");
+    check(b.tsTypeAssertion(type, x), "@(<T> x)");
+    check(
+      b.tsInstantiationExpression(x, b.tsTypeParameterInstantiation([type])),
+      "@(x<T>)",
+    );
+    check(b.tsNonNullExpression(x), "@x!");
+  });
+
   it("basic printing", function () {
     function check(lines: any) {
       const code = lines.join(eol);

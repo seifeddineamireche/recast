@@ -504,6 +504,18 @@ FPp.needsParens = function (assumeExpressionContext) {
     }
   }
 
+  // A type after the expression of a decorator would take in what follows, as
+  // in `@x as T class A {}`, and `@<T> x` is a SyntaxError.
+  if (parent.type === "Decorator") {
+    switch (node.type) {
+      case "TSAsExpression":
+      case "TSSatisfiesExpression":
+      case "TSTypeAssertion":
+      case "TSInstantiationExpression":
+        return true;
+    }
+  }
+
   // The operand of `await` or another unary operator is a UnaryExpression, so
   // anything that binds more loosely than a unary operator must be wrapped in
   // parentheses. Without them `await (a || b)` would print as `await a || b`,
