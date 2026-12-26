@@ -921,6 +921,11 @@ function runTestsForParser(parserId: any) {
         b.literal("b"),
         ["export // a", '* as x from "b";'],
       ],
+      [
+        [b.exportBatchSpecifier()],
+        b.literal("b"),
+        ["export // a", '* from "b";'],
+      ],
     ].forEach(function ([specifiers, source, expected]: any) {
       const ast = recast.parse(code, { parser });
       ast.program.body[0].specifiers.push(...specifiers);
@@ -930,6 +935,18 @@ function runTestsForParser(parserId: any) {
         expected.join(eol),
       );
     });
+  });
+
+  pit("can add a declaration to an export with a comment", function () {
+    const code = ["export {", "  // a", "};"].join(eol);
+    const ast = recast.parse(code, { parser });
+    ast.program.body[0].declaration = b.variableDeclaration("const", [
+      b.variableDeclarator(b.identifier("x"), b.literal(1)),
+    ]);
+    assert.strictEqual(
+      recast.print(ast).code,
+      ["export // a", "const x = 1;"].join(eol),
+    );
   });
 
   pit("can add a property to an exported object with a comment", function () {
