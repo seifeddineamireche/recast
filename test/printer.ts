@@ -982,6 +982,23 @@ describe("printer", function () {
     });
   });
 
+  it("export default of an optional chain that starts with a function or class", function () {
+    // ESTree parsers wrap optional chains in a ChainExpression.
+    const parser = require("../parsers/acorn");
+
+    [
+      "export default (function() {})?.x;",
+      "export default (class {})?.x.y();",
+      "export default (function() {})?.() || x;",
+      "(function() {})?.x;",
+      "({})?.x;",
+    ].forEach(function (code) {
+      const ast = parse(code, { parser });
+      assert.strictEqual(recast.prettyPrint(ast).code, code);
+      parse(code, { parser });
+    });
+  });
+
   it("export default of an unchanged function call", function () {
     [
       "export default (function () { a  +  b })();",
